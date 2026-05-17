@@ -56,6 +56,11 @@ class _SignupScreenState extends State<SignupScreen>
     FocusScope.of(context).unfocus();
     setState(() => _isLoading = true);
     await Future.delayed(const Duration(milliseconds: 800));
+    if (!mounted) return;
+    await context.read<AuthProvider>().signup(
+          name: _nameController.text,
+          email: _emailController.text,
+        );
     if (mounted) {
       setState(() => _isLoading = false);
       Navigator.of(context).pushAndRemoveUntil(
@@ -125,18 +130,10 @@ class _SignupScreenState extends State<SignupScreen>
                       height: 60,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: AppTheme.noteGradients[6],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: primary.withOpacity(0.4),
-                            blurRadius: 20,
-                            spreadRadius: 2,
-                          ),
-                        ],
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        border: Border.all(color: primary.withOpacity(0.2), width: 1),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.person_add_rounded,
                         size: 28,
                         color: Colors.white,
@@ -144,7 +141,7 @@ class _SignupScreenState extends State<SignupScreen>
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'Create Account ✨',
+                      'Create Account',
                       style: GoogleFonts.poppins(
                         fontSize: 26,
                         fontWeight: FontWeight.w700,

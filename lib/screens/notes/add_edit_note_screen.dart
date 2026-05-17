@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../models/note_model.dart';
 import '../../providers/notes_provider.dart';
 import '../../theme/app_theme.dart';
-import '../../widgets/custom_text_field.dart';
 
 class AddEditNoteScreen extends StatefulWidget {
-  final Note? note; // null = Add mode, non-null = Edit mode
+  final Note? note;
 
   const AddEditNoteScreen({super.key, this.note});
 
@@ -15,15 +13,11 @@ class AddEditNoteScreen extends StatefulWidget {
   State<AddEditNoteScreen> createState() => _AddEditNoteScreenState();
 }
 
-class _AddEditNoteScreenState extends State<AddEditNoteScreen>
-    with SingleTickerProviderStateMixin {
+class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
-  final _descController = TextEditingController();
+  late TextEditingController _titleController;
+  late TextEditingController _descController;
   int _selectedColorIndex = 0;
-  late AnimationController _animController;
-  late Animation<double> _fadeAnim;
-  late Animation<Offset> _slideAnim;
   bool _isSaving = false;
 
   bool get isEditing => widget.note != null;
@@ -31,36 +25,29 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen>
   @override
   void initState() {
     super.initState();
-    if (isEditing) {
-      _titleController.text = widget.note!.title;
-      _descController.text = widget.note!.description;
-      _selectedColorIndex = widget.note!.colorIndex;
-    }
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-    );
-    _fadeAnim =
-        CurvedAnimation(parent: _animController, curve: Curves.easeOut);
-    _slideAnim = Tween<Offset>(
-      begin: const Offset(0, 0.1),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
-    _animController.forward();
+    _titleController = TextEditingController(text: widget.note?.title ?? '');
+    _descController = TextEditingController(text: widget.note?.description ?? '');
+    _selectedColorIndex = widget.note?.colorIndex ?? 0;
   }
 
   @override
   void dispose() {
     _titleController.dispose();
     _descController.dispose();
-    _animController.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_titleController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Title cannot be empty')),
+      );
+      return;
+    }
+    
     setState(() => _isSaving = true);
     final notesProvider = context.read<NotesProvider>();
+    
     if (isEditing) {
       await notesProvider.updateNote(
         note: widget.note!,
@@ -75,188 +62,164 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen>
         colorIndex: _selectedColorIndex,
       );
     }
+    
     if (mounted) {
       setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isEditing ? 'Note updated!' : 'Note saved!',
-            style: GoogleFonts.poppins(color: Colors.white),
-          ),
-          backgroundColor: AppTheme.noteColors[_selectedColorIndex],
-          behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          duration: const Duration(seconds: 2),
-        ),
-      );
       Navigator.pop(context);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = AppTheme.noteColors[_selectedColorIndex];
-    final gradient = AppTheme.noteGradients[_selectedColorIndex];
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final colorList = isDark ? AppTheme.noteColorsDark : AppTheme.noteColorsLight;
+    // Fallback if index is somehow out of bounds
+    final bgColor = _selectedColorIndex < colorList.length 
+        ? colorList[_selectedColorIndex] 
+        : theme.colorScheme.surface;
 
     return Scaffold(
+      backgroundColor: bgColor,
       appBar: AppBar(
-        title: Text(isEditing ? 'Edit Note' : 'New Note'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded),
+          icon: Icon(Icons.arrow_back_rounded, color: theme.colorScheme.onSurface),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-          // Save button in AppBar
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: gradient),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: accent.withOpacity(0.4),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+          if (_isSaving)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Center(
+                child: SizedBox(
+                  width: 20, height: 20, 
+                  child: CircularProgressIndicator(strokeWidth: 2)
+                )
               ),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: _isSaving ? null : _save,
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-                    child: _isSaving
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(
-                            isEditing ? 'Update' : 'Save',
-                            style: GoogleFonts.poppins(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
-                          ),
-                  ),
+            )
+          else
+            TextButton(
+              onPressed: _save,
+              child: Text(
+                'Save',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
-          ),
+          const SizedBox(width: 8),
         ],
       ),
-      body: SlideTransition(
-        position: _slideAnim,
-        child: FadeTransition(
-          opacity: _fadeAnim,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Color picker
-                  Text(
-                    'Note Color',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: isDark
-                          ? const Color(0xFF8888AA)
-                          : const Color(0xFF888899),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 44,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: AppTheme.noteColors.length,
-                      itemBuilder: (context, index) {
-                        final isSelected = _selectedColorIndex == index;
-                        return GestureDetector(
-                          onTap: () =>
-                              setState(() => _selectedColorIndex = index),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            margin: const EdgeInsets.only(right: 10),
-                            width: isSelected ? 48 : 36,
-                            height: isSelected ? 48 : 36,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: AppTheme.noteGradients[index],
-                              ),
-                              shape: BoxShape.circle,
-                              boxShadow: isSelected
-                                  ? [
-                                      BoxShadow(
-                                        color: AppTheme.noteColors[index]
-                                            .withOpacity(0.5),
-                                        blurRadius: 12,
-                                        spreadRadius: 2,
-                                      )
-                                    ]
-                                  : [],
-                              border: isSelected
-                                  ? Border.all(color: Colors.white, width: 2.5)
-                                  : null,
-                            ),
-                            child: isSelected
-                                ? const Icon(Icons.check_rounded,
-                                    color: Colors.white, size: 18)
-                                : null,
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextFormField(
+                        controller: _titleController,
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Title',
+                          hintStyle: theme.textTheme.headlineMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+                            fontWeight: FontWeight.w600,
                           ),
-                        );
-                      },
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                          filled: false,
+                        ),
+                        maxLines: null,
+                        textInputAction: TextInputAction.next,
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _descController,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          height: 1.6,
+                          color: theme.colorScheme.onSurface.withOpacity(0.85),
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Note',
+                          hintStyle: theme.textTheme.bodyLarge?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                          filled: false,
+                        ),
+                        maxLines: null,
+                        keyboardType: TextInputType.multiline,
+                      ),
+                      const SizedBox(height: 60), // padding at bottom
+                    ],
+                  ),
+                ),
+              ),
+              // Bottom color picker bar
+              Container(
+                height: 60,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: theme.colorScheme.outlineVariant.withOpacity(0.3),
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  // Title field
-                  CustomTextField(
-                    controller: _titleController,
-                    label: 'Title',
-                    hint: 'Give your note a title...',
-                    textInputAction: TextInputAction.next,
-                    prefixIcon: Icon(Icons.title_rounded,
-                        color: accent.withOpacity(0.8)),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) {
-                        return 'Title cannot be empty';
-                      }
-                      if (v.trim().length > 100) {
-                        return 'Title is too long (max 100 chars)';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  // Description field
-                  CustomTextField(
-                    controller: _descController,
-                    label: 'Description',
-                    hint: 'Write your note here...',
-                    maxLines: 10,
-                    textInputAction: TextInputAction.newline,
-                    prefixIcon: Icon(Icons.notes_rounded,
-                        color: accent.withOpacity(0.8)),
-                    validator: null,
-                  ),
-                  const SizedBox(height: 40),
-                ],
+                ),
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: colorList.length,
+                  itemBuilder: (context, index) {
+                    final color = colorList[index];
+                    final isSelected = _selectedColorIndex == index;
+                    return GestureDetector(
+                      onTap: () => setState(() => _selectedColorIndex = index),
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 12, top: 12, bottom: 12),
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isSelected 
+                                ? theme.colorScheme.primary 
+                                : theme.colorScheme.outlineVariant.withOpacity(0.5),
+                            width: isSelected ? 2.5 : 1,
+                          ),
+                        ),
+                        child: isSelected
+                            ? Icon(
+                                Icons.check_rounded,
+                                size: 18,
+                                color: ThemeData.estimateBrightnessForColor(color) == Brightness.dark 
+                                    ? Colors.white 
+                                    : Colors.black87,
+                              )
+                            : null,
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),

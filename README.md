@@ -1,135 +1,103 @@
-# 📒 NoteNest — Flutter Notes App
+# 🦉 Note Nest
 
-A beautifully crafted Flutter Notes App built as a technical assessment. Features a premium dark/light UI with staggered animations, local Hive storage, and Provider state management.
-
----
-
-## ✨ Features
-
-| Feature | Details |
-|---|---|
-| 🔐 Auth UI | Login & Signup with email/password validation |
-| 📝 Notes | Create, view, edit, delete notes with title + description + date |
-| 💾 Local Storage | **Hive** (fast, NoSQL, offline-first) |
-| 🔍 Search | Real-time search by note title |
-| 🌓 Theme | Dark & Light mode with persistence (SharedPreferences) |
-| 🧠 State Mgmt | **Provider** (ChangeNotifier) |
-| ❤️ Favorites | Mark/unmark favorite notes, filter by favorites |
-| 🎨 Color Picker | 8 gradient accent colors per note |
-| 🚀 Animations | Splash, staggered list, scale press, page transitions, FAB rotation |
+**Note Nest** is a premium, production-ready Flutter notes application inspired by an intelligent owl mascot. It is designed to be a secure "nest" for storing thoughts, ideas, and tasks, featuring a stunning modern UI, smooth animations, and robust local storage.
 
 ---
 
-## 🗂 Project Structure
+## ✨ Key Features
 
-```
-lib/
-├── main.dart                        # App entry point
-├── models/
-│   ├── note_model.dart              # Hive-annotated Note model
-│   └── note_model.g.dart            # Hive type adapter
-├── providers/
-│   ├── auth_provider.dart           # Form validation state
-│   ├── notes_provider.dart          # CRUD, search, favorites
-│   └── theme_provider.dart          # Light/Dark toggle + persistence
-├── services/
-│   └── hive_service.dart            # Hive box operations
-├── theme/
-│   └── app_theme.dart               # Material 3 dark + light themes
-├── screens/
-│   ├── splash_screen.dart
-│   ├── auth/
-│   │   ├── login_screen.dart
-│   │   └── signup_screen.dart
-│   └── notes/
-│       ├── notes_list_screen.dart   # Main screen with search + filter
-│       ├── add_edit_note_screen.dart
-│       └── note_detail_screen.dart
-└── widgets/
-    ├── note_card.dart
-    ├── custom_text_field.dart
-    └── empty_state.dart
-```
+### 🔐 Authentication (UI & Validation)
+- Beautiful Login and Signup screens wrapped in **Glassmorphism** containers.
+- Robust form validation (Email regex, Password complexity: 8+ chars, 1 letter, 1 number).
+- Real-time password visibility toggles and seamless keyboard state management.
+
+### 📝 Notes Management (CRUD)
+- Create, Read, Update, and Delete notes.
+- Notes are safely persisted locally using **Hive** (fast, NoSQL database).
+- Each note automatically saves exact creation and modification timestamps.
+
+### 📌 Pinning & ❤️ Favorites
+- **Pin Notes**: Tap the pin icon to stick important notes to the absolute top of your list.
+- **Favorites**: Mark notes as favorites and easily filter the grid to only show your favorite ideas.
+
+### 🎨 Premium UI & Animations
+- **Masonry Grid**: Notes elegantly arrange themselves in a dynamic Pinterest-style grid based on content size.
+- **Hero Transitions**: Tap a note card and watch it seamlessly expand into the full detail screen.
+- **Lottie Animations**: The app features beautiful, intelligent owl animations on the Splash screen and Empty States.
+- **Micro-Animations**: Staggered list loading, bouncing empty states, and button press scaling.
+
+### 🌓 Theming
+- Built using **Material 3** guidelines with a deep purple accent.
+- Fully supports both **Dark Mode** and **Light Mode**, instantly toggled and saved locally so the app remembers your preference.
 
 ---
 
 ## 🛠 Tech Stack
 
-- **Flutter** 3.x / Dart 3.x
-- **State Management**: Provider 6.x
-- **Local Storage**: Hive 2.x + hive_flutter
-- **Fonts**: Google Fonts (Poppins)
-- **Animations**: flutter_staggered_animations
-- **Utilities**: intl, uuid, shared_preferences
+- **Framework**: Flutter 3.x / Dart 3.x
+- **State Management**: `provider` (Clean, decoupled architecture)
+- **Database**: `hive` & `hive_flutter`
+- **Animations**: `lottie`, `flutter_staggered_animations`, native `Hero` widgets
+- **Typography**: `google_fonts` (Poppins)
+- **Layouts**: `flutter_staggered_grid_view`
+- **Utilities**: `intl` (date formatting), `shared_preferences` (theme saving), `uuid` (unique IDs)
+
+---
+
+## 🗂 Architecture Breakdown
+
+The project follows a clean architectural pattern to ensure scalability:
+
+```text
+lib/
+├── models/         # Hive database objects (Note)
+├── providers/      # Business logic & State (NotesProvider, AuthProvider, ThemeProvider)
+├── screens/        # UI Pages (Splash, Login, NotesList, AddEditNote, NoteDetail)
+├── services/       # Database access layer (HiveService)
+├── theme/          # App-wide color tokens and Dark/Light Mode definitions
+└── widgets/        # Reusable UI components (NoteCard, CustomTextField, EmptyState)
+```
 
 ---
 
 ## 🚀 Getting Started
 
-### Prerequisites
-- Flutter SDK ≥ 3.5.3
-- Dart SDK ≥ 3.5.3
-- Android Studio / VS Code with Flutter extension
+### 1. Prerequisites
+- **Flutter SDK**: 3.5.3 or higher.
+- A physical device or emulator to run the app.
 
-### Installation
+### 2. Installation
+Clone the repository and install dependencies:
 
 ```bash
-# Clone the repository
-git clone <your-repo-url>
-cd flutter_notes_app
-
-# Install dependencies
+git clone https://github.com/shahshubham9090/flutter-notenest-app.git
+cd flutter-notenest-app
 flutter pub get
+```
 
-# Run the app
+### 3. Database Generation (Optional)
+The Hive model adapter (`note_model.g.dart`) is already generated and pushed to the repository. However, if you ever modify the `Note` model in `lib/models/note_model.dart`, you must run:
+```bash
+flutter pub run build_runner build --delete-conflicting-outputs
+```
+
+### 4. Run the App
+```bash
 flutter run
 ```
 
-> **Note**: The Hive adapter (`note_model.g.dart`) is pre-generated and included in the repo — no need to run `build_runner`.
-
 ---
 
-## 🔐 Validation Rules
+## 📱 Build for Production (Android APK)
 
-| Field | Rule |
-|---|---|
-| Email | Valid email format (regex) |
-| Password | Minimum 8 characters, ≥1 letter, ≥1 number |
-| Confirm Password | Must match password |
-| Name | Minimum 2 characters |
-| Note Title | Required, max 100 characters |
-
----
-
-## 🎨 Design Highlights
-
-- **Deep Purple** (`#7C4DFF`) dark theme seed color
-- **Material 3** color system
-- **Poppins** typeface throughout
-- 8 gradient accent colors for note personalization
-- Collapsing gradient SliverAppBar on note detail
-- Elastic bounce-in empty state animation
-- Press-scale micro-animation on note cards
-
----
-
-## 📸 Screenshots
-
-> Run the app and navigate through:
-> 1. Splash Screen → Login → Notes List → Add Note → Note Detail
-
----
-
-## 📦 APK Build
+To build a release-ready APK to install on your Android device:
 
 ```bash
 flutter build apk --release
 ```
-
-Output: `build/app/outputs/flutter-apk/app-release.apk`
+*The generated APK will be located at `build/app/outputs/flutter-apk/app-release.apk`.*
 
 ---
 
-## 👤 Author
-
-Built as a Flutter Technical Assessment.
+## 🦉 About the "Note Nest" Mascot
+The app uses an **Intelligent Owl Mascot** theme to represent wisdom and memory. You will see the owl icon prominently on your device's home screen, gently greeting you on the splash screen, and accompanying you when your note nest is empty!

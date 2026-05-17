@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lottie/lottie.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 import 'auth/login_screen.dart';
+import 'notes/notes_list_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -68,9 +71,15 @@ class _SplashScreenState extends State<SplashScreen>
     await _textController.forward();
     await Future.delayed(const Duration(milliseconds: 900));
     if (mounted) {
+      final authProvider = context.read<AuthProvider>();
+      await authProvider.initialize();
+      if (!mounted) return;
+
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
-          pageBuilder: (_, __, ___) => const LoginScreen(),
+          pageBuilder: (_, __, ___) => authProvider.isLoggedIn
+              ? const NotesListScreen()
+              : const LoginScreen(),
           transitionsBuilder: (_, animation, __, child) => FadeTransition(
             opacity: animation,
             child: child,
@@ -116,14 +125,10 @@ class _SplashScreenState extends State<SplashScreen>
                       height: 110,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: AppTheme.noteGradients[0],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
+                        color: Theme.of(context).colorScheme.primary,
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF7C4DFF).withOpacity(0.5),
+                            color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
                             blurRadius: 30,
                             spreadRadius: 5,
                           ),

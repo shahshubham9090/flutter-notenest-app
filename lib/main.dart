@@ -31,8 +31,7 @@ class MyApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
-            themeMode:
-                themeProvider.isDark ? ThemeMode.dark : ThemeMode.light,
+            themeMode: themeProvider.themeMode,
             home: const SplashScreen(),
           );
         },

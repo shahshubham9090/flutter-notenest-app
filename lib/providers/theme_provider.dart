@@ -1,11 +1,30 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class ThemeProvider extends ChangeNotifier {
-  static const String _key = 'isDarkMode';
-  bool _isDark = true;
+enum AppThemePreference {
+  system,
+  light,
+  dark,
+}
 
-  bool get isDark => _isDark;
+class ThemeProvider extends ChangeNotifier {
+  static const String _key = 'themePreference';
+  AppThemePreference _themePreference = AppThemePreference.system;
+
+  AppThemePreference get themePreference => _themePreference;
+  ThemeMode get themeMode {
+    switch (_themePreference) {
+      case AppThemePreference.light:
+        return ThemeMode.light;
+      case AppThemePreference.dark:
+        return ThemeMode.dark;
+      case AppThemePreference.system:
+        return ThemeMode.system;
+    }
+  }
+
+  bool get isDark => _themePreference == AppThemePreference.dark;
 
   ThemeProvider() {
     _loadTheme();
@@ -13,14 +32,26 @@ class ThemeProvider extends ChangeNotifier {
 
   Future<void> _loadTheme() async {
     final prefs = await SharedPreferences.getInstance();
-    _isDark = prefs.getBool(_key) ?? true;
+    final savedValue = prefs.getString(_key);
+    _themePreference = AppThemePreference.values.firstWhere(
+      (preference) => preference.name == savedValue,
+      orElse: () => AppThemePreference.system,
+    );
     notifyListeners();
   }
 
-  Future<void> toggleTheme() async {
-    _isDark = !_isDark;
+  Future<void> setThemePreference(AppThemePreference preference) async {
+    _themePreference = preference;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_key, _isDark);
+    await prefs.setString(_key, preference.name);
+  }
+
+  Future<void> toggleTheme() async {
+    await setThemePreference(
+      _themePreference == AppThemePreference.dark
+          ? AppThemePreference.light
+          : AppThemePreference.dark,
+    );
   }
 }

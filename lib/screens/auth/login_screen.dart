@@ -6,6 +6,7 @@ import '../../widgets/custom_text_field.dart';
 import '../../theme/app_theme.dart';
 import '../notes/notes_list_screen.dart';
 import 'signup_screen.dart';
+import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -53,6 +54,8 @@ class _LoginScreenState extends State<LoginScreen>
     FocusScope.of(context).unfocus();
     setState(() => _isLoading = true);
     await Future.delayed(const Duration(milliseconds: 800));
+    if (!mounted) return;
+    await context.read<AuthProvider>().login(email: _emailController.text);
     if (mounted) {
       setState(() => _isLoading = false);
       Navigator.of(context).pushReplacement(
@@ -100,21 +103,16 @@ class _LoginScreenState extends State<LoginScreen>
                             height: 72,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: AppTheme.noteGradients[0],
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: primary.withOpacity(0.4),
-                                  blurRadius: 20,
-                                  spreadRadius: 2,
-                                ),
-                              ],
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                              border: Border.all(color: primary.withOpacity(0.2), width: 1),
                             ),
-                            child: const Icon(
-                              Icons.edit_note_rounded,
-                              size: 36,
-                              color: Colors.white,
+                            child: ClipOval(
+                              child: Image.asset(
+                                'assets/icon/app_icon.png',
+                                width: 72,
+                                height: 72,
+                                fit: BoxFit.cover,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -131,7 +129,7 @@ class _LoginScreenState extends State<LoginScreen>
                     ),
                     const SizedBox(height: 40),
                     Text(
-                      'Welcome Back! 👋',
+                      'Welcome Back!',
                       style: GoogleFonts.poppins(
                         fontSize: 26,
                         fontWeight: FontWeight.w700,
@@ -189,7 +187,14 @@ class _LoginScreenState extends State<LoginScreen>
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        onPressed: () {},
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ForgotPasswordScreen(),
+                            ),
+                          );
+                        },
                         child: Text(
                           'Forgot Password?',
                           style: GoogleFonts.poppins(
