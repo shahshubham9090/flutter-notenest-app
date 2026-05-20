@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
-import '../theme/app_theme.dart';
 import 'auth/login_screen.dart';
 import 'notes/notes_list_screen.dart';
 
@@ -22,6 +20,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   late Animation<double> _logoScale;
   late Animation<double> _logoOpacity;
+  late Animation<double> _logoLift;
   late Animation<double> _textOpacity;
   late Animation<Offset> _textSlide;
   late Animation<double> _bgOpacity;
@@ -32,31 +31,34 @@ class _SplashScreenState extends State<SplashScreen>
 
     _bgController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 500),
     );
     _logoController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 650),
     );
     _textController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 450),
     );
 
     _bgOpacity = CurvedAnimation(parent: _bgController, curve: Curves.easeIn);
 
-    _logoScale = Tween<double>(begin: 0.3, end: 1.0).animate(
-      CurvedAnimation(parent: _logoController, curve: Curves.elasticOut),
+    _logoScale = Tween<double>(begin: 0.92, end: 1.0).animate(
+      CurvedAnimation(parent: _logoController, curve: Curves.easeOutCubic),
     );
     _logoOpacity = CurvedAnimation(
       parent: _logoController,
-      curve: const Interval(0.0, 0.5, curve: Curves.easeIn),
+      curve: const Interval(0.0, 0.75, curve: Curves.easeOut),
+    );
+    _logoLift = Tween<double>(begin: 12, end: 0).animate(
+      CurvedAnimation(parent: _logoController, curve: Curves.easeOutCubic),
     );
 
     _textOpacity =
         CurvedAnimation(parent: _textController, curve: Curves.easeIn);
     _textSlide = Tween<Offset>(
-      begin: const Offset(0, 0.4),
+      begin: const Offset(0, 0.18),
       end: Offset.zero,
     ).animate(
       CurvedAnimation(parent: _textController, curve: Curves.easeOutCubic),
@@ -69,7 +71,7 @@ class _SplashScreenState extends State<SplashScreen>
     await _bgController.forward();
     await _logoController.forward();
     await _textController.forward();
-    await Future.delayed(const Duration(milliseconds: 900));
+    await Future.delayed(const Duration(milliseconds: 550));
     if (mounted) {
       final authProvider = context.read<AuthProvider>();
       await authProvider.initialize();
@@ -100,83 +102,109 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
+      backgroundColor: colorScheme.surface,
       body: FadeTransition(
         opacity: _bgOpacity,
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF0F0F1A), Color(0xFF1A1030), Color(0xFF0A0A20)],
-            ),
-          ),
-          child: Center(
+        child: ColoredBox(
+          color: colorScheme.surface,
+          child: SafeArea(
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Logo
-                ScaleTransition(
-                  scale: _logoScale,
-                  child: FadeTransition(
-                    opacity: _logoOpacity,
-                    child: Container(
-                      width: 110,
-                      height: 110,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Theme.of(context).colorScheme.primary,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
-                            blurRadius: 30,
-                            spreadRadius: 5,
+                Expanded(
+                  child: Center(
+                    child: AnimatedBuilder(
+                      animation: _logoController,
+                      builder: (context, child) => Transform.translate(
+                        offset: Offset(0, _logoLift.value),
+                        child: child,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ScaleTransition(
+                            scale: _logoScale,
+                            child: FadeTransition(
+                              opacity: _logoOpacity,
+                              child: Container(
+                                width: 88,
+                                height: 88,
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.primary,
+                                  borderRadius: BorderRadius.circular(24),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: colorScheme.primary.withOpacity(
+                                        isDark ? 0.28 : 0.18,
+                                      ),
+                                      blurRadius: 24,
+                                      offset: const Offset(0, 12),
+                                    ),
+                                  ],
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(18),
+                                  child: Image.asset(
+                                    'assets/icon/app_icon.png',
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return const Icon(
+                                        Icons.edit_note_rounded,
+                                        size: 46,
+                                        color: Colors.white,
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          SlideTransition(
+                            position: _textSlide,
+                            child: FadeTransition(
+                              opacity: _textOpacity,
+                              child: Column(
+                                children: [
+                                  Text(
+                                    'NoteNest',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.w700,
+                                      color: colorScheme.onSurface,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Simple notes, always ready',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ],
-                      ),
-                      child: Image.asset(
-                        'assets/icon/app_icon.png',
-                        width: 80,
-                        height: 80,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return const Icon(
-                            Icons.edit_note_rounded,
-                            size: 54,
-                            color: Colors.white,
-                          );
-                        },
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 28),
-                // Text
-                SlideTransition(
-                  position: _textSlide,
-                  child: FadeTransition(
-                    opacity: _textOpacity,
-                    child: Column(
-                      children: [
-                        Text(
-                          'NoteNest',
-                          style: GoogleFonts.poppins(
-                            fontSize: 36,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: 1.2,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Your thoughts, organized.',
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            color: Colors.white.withOpacity(0.55),
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 28),
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: colorScheme.primary,
                     ),
                   ),
                 ),

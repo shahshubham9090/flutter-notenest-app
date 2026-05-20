@@ -105,15 +105,17 @@ class NoteCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final formattedDate = DateFormat('MMM d, y').format(note.updatedAt);
+    final previewText =
+        note.description.trim().isEmpty ? 'No description' : note.description;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 10),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         onLongPress: () => _showBottomSheet(context),
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -123,8 +125,10 @@ class NoteCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       note.title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: colorScheme.onSurface,
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -140,19 +144,17 @@ class NoteCard extends StatelessWidget {
                   ],
                 ],
               ),
-              if (note.description.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  note.description,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    height: 1.5,
-                  ),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
+              const SizedBox(height: 7),
+              Text(
+                previewText,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  height: 1.35,
                 ),
-              ],
-              const SizedBox(height: 12),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 10),
               Text(
                 formattedDate,
                 style: theme.textTheme.labelSmall?.copyWith(

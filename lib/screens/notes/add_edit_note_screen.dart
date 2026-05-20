@@ -18,6 +18,8 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
   late TextEditingController _titleController;
   late TextEditingController _descController;
   int _selectedColorIndex = 0;
+  bool _isFavorite = false;
+  bool _isPinned = false;
   bool _isSaving = false;
 
   bool get isEditing => widget.note != null;
@@ -28,6 +30,8 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
     _titleController = TextEditingController(text: widget.note?.title ?? '');
     _descController = TextEditingController(text: widget.note?.description ?? '');
     _selectedColorIndex = widget.note?.colorIndex ?? 0;
+    _isFavorite = widget.note?.isFavorite ?? false;
+    _isPinned = widget.note?.isPinned ?? false;
   }
 
   @override
@@ -54,12 +58,16 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
         title: _titleController.text.trim(),
         description: _descController.text.trim(),
         colorIndex: _selectedColorIndex,
+        isFavorite: _isFavorite,
+        isPinned: _isPinned,
       );
     } else {
       await notesProvider.addNote(
         title: _titleController.text.trim(),
         description: _descController.text.trim(),
         colorIndex: _selectedColorIndex,
+        isFavorite: _isFavorite,
+        isPinned: _isPinned,
       );
     }
     
@@ -90,6 +98,31 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
+          IconButton(
+            icon: Icon(
+              _isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+              color: _isPinned
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurface,
+            ),
+            onPressed: _isSaving
+                ? null
+                : () => setState(() => _isPinned = !_isPinned),
+            tooltip: _isPinned ? 'Unpin note' : 'Pin note',
+          ),
+          IconButton(
+            icon: Icon(
+              _isFavorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              color:
+                  _isFavorite ? Colors.redAccent : theme.colorScheme.onSurface,
+            ),
+            onPressed: _isSaving
+                ? null
+                : () => setState(() => _isFavorite = !_isFavorite),
+            tooltip: _isFavorite ? 'Remove favorite' : 'Add favorite',
+          ),
           if (_isSaving)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
@@ -145,6 +178,29 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
                         ),
                         maxLines: null,
                         textInputAction: TextInputAction.next,
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          _NoteStatusChip(
+                            label: 'Pinned',
+                            icon: Icons.push_pin_rounded,
+                            isSelected: _isPinned,
+                            selectedColor: theme.colorScheme.primary,
+                            onTap: () =>
+                                setState(() => _isPinned = !_isPinned),
+                          ),
+                          _NoteStatusChip(
+                            label: 'Favorite',
+                            icon: Icons.favorite_rounded,
+                            isSelected: _isFavorite,
+                            selectedColor: Colors.redAccent,
+                            onTap: () =>
+                                setState(() => _isFavorite = !_isFavorite),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -221,6 +277,61 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NoteStatusChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool isSelected;
+  final Color selectedColor;
+  final VoidCallback onTap;
+
+  const _NoteStatusChip({
+    required this.label,
+    required this.icon,
+    required this.isSelected,
+    required this.selectedColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final borderColor =
+        isSelected ? selectedColor : theme.colorScheme.outlineVariant;
+    final contentColor =
+        isSelected ? selectedColor : theme.colorScheme.onSurfaceVariant;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? selectedColor.withOpacity(0.12)
+              : theme.colorScheme.surface.withOpacity(0.48),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: borderColor.withOpacity(0.7)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: contentColor),
+            const SizedBox(width: 7),
+            Text(
+              label,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: contentColor,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
         ),
       ),
     );

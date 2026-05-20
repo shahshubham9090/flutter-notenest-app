@@ -15,17 +15,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _isLoading = false;
 
   void _submit() {
-    // Hide keyboard
+
     FocusScope.of(context).unfocus();
 
     if (_formKey.currentState!.validate()) {
       setState(() => _isLoading = true);
-      // Simulate network request
+
       Future.delayed(const Duration(seconds: 2), () {
         if (!mounted) return;
         setState(() => _isLoading = false);
         
-        // Show success snackbar
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

@@ -20,14 +20,18 @@ class NotesProvider extends ChangeNotifier {
 
     // Apply search query
     if (_searchQuery.isNotEmpty) {
+      final query = _searchQuery.toLowerCase();
       notes = notes
           .where(
-            (n) => n.title.toLowerCase().contains(_searchQuery.toLowerCase()),
+            (n) =>
+                n.title.toLowerCase().contains(query) ||
+                n.description.toLowerCase().contains(query),
           )
           .toList();
     }
 
-    // Sort by pinned first, then by most recently updated
+    // Sort by pinned first,
+    // then by most recently updated
     notes.sort((a, b) {
       if (a.isPinned && !b.isPinned) return -1;
       if (!a.isPinned && b.isPinned) return 1;
@@ -51,6 +55,8 @@ class NotesProvider extends ChangeNotifier {
     required String title,
     required String description,
     required int colorIndex,
+    bool isFavorite = false,
+    bool isPinned = false,
   }) async {
     final now = DateTime.now();
     final note = Note(
@@ -60,6 +66,8 @@ class NotesProvider extends ChangeNotifier {
       createdAt: now,
       updatedAt: now,
       colorIndex: colorIndex,
+      isFavorite: isFavorite,
+      isPinned: isPinned,
     );
     await HiveService.addNote(note);
     _allNotes = HiveService.getAllNotes();
@@ -71,11 +79,15 @@ class NotesProvider extends ChangeNotifier {
     required String title,
     required String description,
     required int colorIndex,
+    required bool isFavorite,
+    required bool isPinned,
   }) async {
     final updated = note.copyWith(
       title: title,
       description: description,
       colorIndex: colorIndex,
+      isFavorite: isFavorite,
+      isPinned: isPinned,
       updatedAt: DateTime.now(),
     );
     await HiveService.updateNote(updated);
