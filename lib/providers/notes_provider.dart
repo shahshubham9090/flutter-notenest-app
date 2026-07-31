@@ -5,17 +5,33 @@ import '../services/hive_service.dart';
 
 enum NotesFilter { all, favorites }
 
+enum NotesView { notes, archive, trash }
+
 class NotesProvider extends ChangeNotifier {
   List<Note> _allNotes = [];
   String _searchQuery = '';
   NotesFilter _filter = NotesFilter.all;
+  NotesView _view = NotesView.notes;
+  String? _labelFilter;
 
   List<Note> get filteredNotes {
     List<Note> notes = _allNotes;
 
+    notes = switch (_view) {
+      NotesView.notes =>
+        notes.where((note) => !note.isArchived && !note.isTrashed).toList(),
+      NotesView.archive =>
+        notes.where((note) => note.isArchived && !note.isTrashed).toList(),
+      NotesView.trash => notes.where((note) => note.isTrashed).toList(),
+    };
+
     // Apply favorites filter
     if (_filter == NotesFilter.favorites) {
       notes = notes.where((n) => n.isFavorite).toList();
+    }
+
+    if (_labelFilter != null) {
+      notes = notes.where((n) => n.labels.contains(_labelFilter)).toList();
     }
 
     // Apply search query
@@ -25,7 +41,8 @@ class NotesProvider extends ChangeNotifier {
           .where(
             (n) =>
                 n.title.toLowerCase().contains(query) ||
-                n.description.toLowerCase().contains(query),
+                n.description.toLowerCase().contains(query) ||
+                n.labels.any((label) => label.toLowerCase().contains(query)),
           )
           .toList();
     }
@@ -42,6 +59,13 @@ class NotesProvider extends ChangeNotifier {
 
   String get searchQuery => _searchQuery;
   NotesFilter get filter => _filter;
+  NotesView get view => _view;
+  String? get labelFilter => _labelFilter;
+  List<String> get availableLabels {
+    final labels = _allNotes.expand((note) => note.labels).toSet().toList()
+      ..sort();
+    return labels;
+  }
 
   int get totalNotes => _allNotes.length;
   int get favoritesCount => _allNotes.where((n) => n.isFavorite).length;
@@ -57,6 +81,7 @@ class NotesProvider extends ChangeNotifier {
     required int colorIndex,
     bool isFavorite = false,
     bool isPinned = false,
+    List<String> labels = const [],
   }) async {
     final now = DateTime.now();
     final note = Note(
@@ -68,6 +93,7 @@ class NotesProvider extends ChangeNotifier {
       colorIndex: colorIndex,
       isFavorite: isFavorite,
       isPinned: isPinned,
+      labels: labels,
     );
     await HiveService.addNote(note);
     _allNotes = HiveService.getAllNotes();
@@ -81,6 +107,7 @@ class NotesProvider extends ChangeNotifier {
     required int colorIndex,
     required bool isFavorite,
     required bool isPinned,
+    required List<String> labels,
   }) async {
     final updated = note.copyWith(
       title: title,
@@ -88,6 +115,7 @@ class NotesProvider extends ChangeNotifier {
       colorIndex: colorIndex,
       isFavorite: isFavorite,
       isPinned: isPinned,
+      labels: labels,
       updatedAt: DateTime.now(),
     );
     await HiveService.updateNote(updated);
@@ -97,6 +125,32 @@ class NotesProvider extends ChangeNotifier {
 
   Future<void> deleteNote(String id) async {
     await HiveService.deleteNote(id);
+    _allNotes = HiveService.getAllNotes();
+    notifyListeners();
+  }
+
+  Future<void> archiveNote(Note note) => _saveNote(
+        note.copyWith(isArchived: !note.isArchived, updatedAt: DateTime.now()),
+      );
+
+  Future<void> moveToTrash(Note note) => _saveNote(
+        note.copyWith(
+          isArchived: false,
+          isTrashed: true,
+          updatedAt: DateTime.now(),
+        ),
+      );
+
+  Future<void> restoreNote(Note note) => _saveNote(
+        note.copyWith(
+          isArchived: false,
+          isTrashed: false,
+          updatedAt: DateTime.now(),
+        ),
+      );
+
+  Future<void> _saveNote(Note note) async {
+    await HiveService.updateNote(note);
     _allNotes = HiveService.getAllNotes();
     notifyListeners();
   }
@@ -128,6 +182,25 @@ class NotesProvider extends ChangeNotifier {
 
   void setFilter(NotesFilter filter) {
     _filter = filter;
+    notifyListeners();
+  }
+
+  void setView(NotesView view) {
+    _view = view;
+    _filter = NotesFilter.all;
+    _labelFilter = null;
+    notifyListeners();
+  }
+
+  Note? findById(String id) {
+    for (final note in _allNotes) {
+      if (note.id == id) return note;
+    }
+    return null;
+  }
+
+  void setLabelFilter(String? label) {
+    _labelFilter = label;
     notifyListeners();
   }
 

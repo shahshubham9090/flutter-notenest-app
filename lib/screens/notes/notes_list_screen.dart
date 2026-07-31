@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/notes_provider.dart';
@@ -84,7 +83,7 @@ class _NotesListScreenState extends State<NotesListScreen>
                 onChanged: (q) =>
                     context.read<NotesProvider>().setSearchQuery(q),
               )
-            : const Text('Note Nest'),
+            : Text(_viewTitle(context.watch<NotesProvider>().view)),
         actions: [
           IconButton(
             icon: Icon(
@@ -93,8 +92,24 @@ class _NotesListScreenState extends State<NotesListScreen>
             onPressed: _toggleSearch,
             tooltip: _isSearchActive ? 'Close search' : 'Search',
           ),
+          Consumer<NotesProvider>(
+            builder: (_, notes, __) => PopupMenuButton<NotesView>(
+              tooltip: 'Note folders',
+              icon: Icon(_viewIcon(notes.view)),
+              onSelected: notes.setView,
+              itemBuilder: (context) => [
+                _viewMenuItem(
+                    NotesView.notes, notes.view, Icons.notes_rounded, 'Notes'),
+                _viewMenuItem(NotesView.archive, notes.view,
+                    Icons.archive_outlined, 'Archive'),
+                _viewMenuItem(NotesView.trash, notes.view,
+                    Icons.delete_outline_rounded, 'Trash'),
+              ],
+            ),
+          ),
           Consumer<ThemeProvider>(
-            builder: (_, themeProvider, __) => PopupMenuButton<AppThemePreference>(
+            builder: (_, themeProvider, __) =>
+                PopupMenuButton<AppThemePreference>(
               tooltip: 'Theme',
               icon: Icon(_themeIcon(themeProvider.themePreference)),
               onSelected: themeProvider.setThemePreference,
@@ -142,7 +157,8 @@ class _NotesListScreenState extends State<NotesListScreen>
           Consumer<NotesProvider>(
             builder: (_, notes, __) {
               return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Row(
                   children: [
                     _FilterChip(
@@ -158,6 +174,33 @@ class _NotesListScreenState extends State<NotesListScreen>
                       onTap: () => notes.setFilter(NotesFilter.favorites),
                       color: Colors.redAccent,
                     ),
+                    if (notes.availableLabels.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      PopupMenuButton<String?>(
+                        tooltip: 'Filter by label',
+                        onSelected: notes.setLabelFilter,
+                        itemBuilder: (context) => [
+                          CheckedPopupMenuItem<String?>(
+                            value: null,
+                            checked: notes.labelFilter == null,
+                            child: const Text('All labels'),
+                          ),
+                          ...notes.availableLabels.map(
+                            (label) => CheckedPopupMenuItem<String?>(
+                              value: label,
+                              checked: notes.labelFilter == label,
+                              child: Text(label),
+                            ),
+                          ),
+                        ],
+                        child: _FilterChip(
+                          label: notes.labelFilter ?? 'Labels',
+                          isSelected: notes.labelFilter != null,
+                          onTap: () {},
+                          color: colorScheme.tertiary,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               );
@@ -173,38 +216,57 @@ class _NotesListScreenState extends State<NotesListScreen>
                   return EmptyState(
                     title: _isSearchActive
                         ? 'No results found'
-                        : notes.filter == NotesFilter.favorites
-                            ? 'No favorites yet'
-                            : 'Your nest is empty',
+                        : notes.view == NotesView.archive
+                            ? 'Archive is empty'
+                            : notes.view == NotesView.trash
+                                ? 'Trash is empty'
+                                : notes.filter == NotesFilter.favorites
+                                    ? 'No favorites yet'
+                                    : 'Your nest is empty',
                     subtitle: _isSearchActive
                         ? 'Try searching for a different keyword.'
-                        : notes.filter == NotesFilter.favorites
-                            ? 'Long press a note to add it to your favorites.'
-                            : 'Tap the + button to create a new note.',
+                        : notes.view == NotesView.archive
+                            ? 'Archived notes will appear here.'
+                            : notes.view == NotesView.trash
+                                ? 'Deleted notes can be restored from here.'
+                                : notes.filter == NotesFilter.favorites
+                                    ? 'Long press a note to add it to your favorites.'
+                                    : 'Tap the + button to create a new note.',
                     icon: _isSearchActive
                         ? Icons.search_off_rounded
-                        : notes.filter == NotesFilter.favorites
-                            ? Icons.favorite_border_rounded
-                            : Icons.note_alt_outlined,
+                        : notes.view == NotesView.archive
+                            ? Icons.archive_outlined
+                            : notes.view == NotesView.trash
+                                ? Icons.delete_outline_rounded
+                                : notes.filter == NotesFilter.favorites
+                                    ? Icons.favorite_border_rounded
+                                    : Icons.note_alt_outlined,
                   );
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   itemCount: list.length,
                   itemBuilder: (context, index) {
                     final note = list[index];
                     return NoteCard(
                       note: note,
                       onTap: () {
-                        Navigator.of(context).push(
+                        Navigator.of(context)
+                            .push(
                           PageRouteBuilder(
-                            pageBuilder: (_, __, ___) => NoteDetailScreen(note: note),
+                            pageBuilder: (_, __, ___) =>
+                                NoteDetailScreen(note: note),
                             transitionsBuilder: (_, animation, __, child) =>
-                                FadeTransition(opacity: animation, child: child),
-                            transitionDuration: const Duration(milliseconds: 300),
+                                FadeTransition(
+                                    opacity: animation, child: child),
+                            transitionDuration:
+                                const Duration(milliseconds: 300),
                           ),
-                        ).then((_) {
+                        )
+                            .then((_) {
+                          if (!context.mounted) return;
                           // Refresh notes list when coming back
                           context.read<NotesProvider>().loadNotes();
                         });
@@ -217,33 +279,41 @@ class _NotesListScreenState extends State<NotesListScreen>
           ),
         ],
       ),
-      floatingActionButton: RotationTransition(
-        turns: _fabRotation,
-        child: FloatingActionButton(
-          heroTag: 'addNote',
-          onPressed: () {
-            final notesProvider = context.read<NotesProvider>();
-            _fabController.forward().then((_) => _fabController.reverse());
-            Navigator.of(context).push(
-              PageRouteBuilder(
-                pageBuilder: (_, __, ___) => const AddEditNoteScreen(),
-                transitionsBuilder: (_, animation, __, child) => SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, 1),
-                    end: Offset.zero,
-                  ).animate(CurvedAnimation(
-                      parent: animation, curve: Curves.easeOutCubic)),
-                  child: child,
-                ),
-                transitionDuration: const Duration(milliseconds: 400),
+      floatingActionButton: context.watch<NotesProvider>().view ==
+              NotesView.notes
+          ? RotationTransition(
+              turns: _fabRotation,
+              child: FloatingActionButton(
+                heroTag: 'addNote',
+                onPressed: () {
+                  final notesProvider = context.read<NotesProvider>();
+                  _fabController
+                      .forward()
+                      .then((_) => _fabController.reverse());
+                  Navigator.of(context)
+                      .push(
+                    PageRouteBuilder(
+                      pageBuilder: (_, __, ___) => const AddEditNoteScreen(),
+                      transitionsBuilder: (_, animation, __, child) =>
+                          SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0, 1),
+                          end: Offset.zero,
+                        ).animate(CurvedAnimation(
+                            parent: animation, curve: Curves.easeOutCubic)),
+                        child: child,
+                      ),
+                      transitionDuration: const Duration(milliseconds: 400),
+                    ),
+                  )
+                      .then((_) {
+                    notesProvider.loadNotes();
+                  });
+                },
+                child: const Icon(Icons.add_rounded, size: 28),
               ),
-            ).then((_) {
-              notesProvider.loadNotes();
-            });
-          },
-          child: const Icon(Icons.add_rounded, size: 28),
-        ),
-      ),
+            )
+          : null,
     );
   }
 
@@ -257,6 +327,36 @@ class _NotesListScreenState extends State<NotesListScreen>
         return Icons.dark_mode_rounded;
     }
   }
+
+  String _viewTitle(NotesView view) => switch (view) {
+        NotesView.notes => 'Note Nest',
+        NotesView.archive => 'Archive',
+        NotesView.trash => 'Trash',
+      };
+
+  IconData _viewIcon(NotesView view) => switch (view) {
+        NotesView.notes => Icons.notes_rounded,
+        NotesView.archive => Icons.archive_outlined,
+        NotesView.trash => Icons.delete_outline_rounded,
+      };
+
+  CheckedPopupMenuItem<NotesView> _viewMenuItem(
+    NotesView value,
+    NotesView selectedView,
+    IconData icon,
+    String label,
+  ) =>
+      CheckedPopupMenuItem(
+        value: value,
+        checked: value == selectedView,
+        child: Row(
+          children: [
+            Icon(icon, size: 20),
+            const SizedBox(width: 12),
+            Text(label),
+          ],
+        ),
+      );
 
   PopupMenuItem<AppThemePreference> _themeMenuItem({
     required AppThemePreference preference,
@@ -296,17 +396,21 @@ class _FilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? color.withOpacity(0.15) : theme.colorScheme.surfaceContainerHighest,
+          color: isSelected
+              ? color.withOpacity(0.15)
+              : theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? color.withOpacity(0.5) : theme.colorScheme.outlineVariant,
+            color: isSelected
+                ? color.withOpacity(0.5)
+                : theme.colorScheme.outlineVariant,
           ),
         ),
         child: Text(

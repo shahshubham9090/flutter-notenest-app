@@ -28,6 +28,15 @@ class Note extends HiveObject {
   @HiveField(7, defaultValue: false)
   late bool isPinned;
 
+  @HiveField(8, defaultValue: <String>[])
+  late List<String> labels;
+
+  @HiveField(9, defaultValue: false)
+  late bool isArchived;
+
+  @HiveField(10, defaultValue: false)
+  late bool isTrashed;
+
   Note({
     required this.id,
     required this.title,
@@ -37,6 +46,9 @@ class Note extends HiveObject {
     this.isFavorite = false,
     this.colorIndex = 0,
     this.isPinned = false,
+    this.labels = const [],
+    this.isArchived = false,
+    this.isTrashed = false,
   });
 
   Note copyWith({
@@ -48,6 +60,9 @@ class Note extends HiveObject {
     bool? isFavorite,
     int? colorIndex,
     bool? isPinned,
+    List<String>? labels,
+    bool? isArchived,
+    bool? isTrashed,
   }) {
     return Note(
       id: id ?? this.id,
@@ -58,6 +73,9 @@ class Note extends HiveObject {
       isFavorite: isFavorite ?? this.isFavorite,
       colorIndex: colorIndex ?? this.colorIndex,
       isPinned: isPinned ?? this.isPinned,
+      labels: labels ?? this.labels,
+      isArchived: isArchived ?? this.isArchived,
+      isTrashed: isTrashed ?? this.isTrashed,
     );
   }
 }

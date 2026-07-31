@@ -40,10 +40,17 @@ class NoteCard extends StatelessWidget {
                 ),
               ),
               ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: Text('Edit Note', style: GoogleFonts.poppins()),
+                leading: Icon(note.isTrashed
+                    ? Icons.restore_rounded
+                    : Icons.edit_outlined),
+                title: Text(note.isTrashed ? 'Restore Note' : 'Edit Note',
+                    style: GoogleFonts.poppins()),
                 onTap: () {
                   Navigator.pop(ctx);
+                  if (note.isTrashed) {
+                    notesProvider.restoreNote(note);
+                    return;
+                  }
                   Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -52,24 +59,44 @@ class NoteCard extends StatelessWidget {
                   );
                 },
               ),
+              if (!note.isTrashed)
+                ListTile(
+                  leading: Icon(note.isArchived
+                      ? Icons.unarchive_outlined
+                      : Icons.archive_outlined),
+                  title: Text(
+                      note.isArchived ? 'Unarchive Note' : 'Archive Note',
+                      style: GoogleFonts.poppins()),
+                  onTap: () {
+                    notesProvider.archiveNote(note);
+                    Navigator.pop(ctx);
+                  },
+                ),
+              if (!note.isTrashed)
+                ListTile(
+                  leading: Icon(
+                    note.isFavorite
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    color: note.isFavorite ? Colors.redAccent : null,
+                  ),
+                  title: Text(
+                    note.isFavorite ? 'Remove Favorite' : 'Add to Favorites',
+                    style: GoogleFonts.poppins(),
+                  ),
+                  onTap: () {
+                    notesProvider.toggleFavorite(note);
+                    Navigator.pop(ctx);
+                  },
+                ),
               ListTile(
                 leading: Icon(
-                  note.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                  color: note.isFavorite ? Colors.redAccent : null,
-                ),
-                title: Text(
-                  note.isFavorite ? 'Remove Favorite' : 'Add to Favorites',
-                  style: GoogleFonts.poppins(),
-                ),
-                onTap: () {
-                  notesProvider.toggleFavorite(note);
-                  Navigator.pop(ctx);
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  note.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                  color: note.isPinned ? Theme.of(context).colorScheme.primary : null,
+                  note.isPinned
+                      ? Icons.push_pin_rounded
+                      : Icons.push_pin_outlined,
+                  color: note.isPinned
+                      ? Theme.of(context).colorScheme.primary
+                      : null,
                 ),
                 title: Text(
                   note.isPinned ? 'Unpin Note' : 'Pin Note',
@@ -82,13 +109,21 @@ class NoteCard extends StatelessWidget {
               ),
               const Divider(),
               ListTile(
-                leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                leading: Icon(
+                    note.isTrashed
+                        ? Icons.delete_forever_rounded
+                        : Icons.delete_outline_rounded,
+                    color: Colors.redAccent),
                 title: Text(
-                  'Delete Note',
+                  note.isTrashed ? 'Delete Permanently' : 'Move to Trash',
                   style: GoogleFonts.poppins(color: Colors.redAccent),
                 ),
                 onTap: () {
-                  notesProvider.deleteNote(note.id);
+                  if (note.isTrashed) {
+                    notesProvider.deleteNote(note.id);
+                  } else {
+                    notesProvider.moveToTrash(note);
+                  }
                   Navigator.pop(ctx);
                 },
               ),
@@ -136,11 +171,13 @@ class NoteCard extends StatelessWidget {
                   ),
                   if (note.isPinned) ...[
                     const SizedBox(width: 8),
-                    Icon(Icons.push_pin_rounded, size: 16, color: colorScheme.primary),
+                    Icon(Icons.push_pin_rounded,
+                        size: 16, color: colorScheme.primary),
                   ],
                   if (note.isFavorite) ...[
                     const SizedBox(width: 8),
-                    const Icon(Icons.favorite_rounded, size: 16, color: Colors.redAccent),
+                    const Icon(Icons.favorite_rounded,
+                        size: 16, color: Colors.redAccent),
                   ],
                 ],
               ),
@@ -154,6 +191,21 @@ class NoteCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+              if (note.labels.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: note.labels
+                      .map((label) => Chip(
+                            avatar: const Icon(Icons.label_outline_rounded,
+                                size: 14),
+                            label: Text(label),
+                            visualDensity: VisualDensity.compact,
+                          ))
+                      .toList(),
+                ),
+              ],
               const SizedBox(height: 10),
               Text(
                 formattedDate,

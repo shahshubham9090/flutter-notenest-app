@@ -19,6 +19,7 @@ dependencies:
   # Local Storage
   hive: ^2.2.3
   hive_flutter: ^1.1.0
+  firebase_core: ^3.15.2
 
   # UI & Fonts
   google_fonts: ^6.2.1

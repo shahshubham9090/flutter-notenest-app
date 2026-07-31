@@ -20,6 +20,7 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
   int _selectedColorIndex = 0;
   bool _isFavorite = false;
   bool _isPinned = false;
+  late List<String> _labels;
   bool _isSaving = false;
 
   bool get isEditing => widget.note != null;
@@ -28,10 +29,12 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
   void initState() {
     super.initState();
     _titleController = TextEditingController(text: widget.note?.title ?? '');
-    _descController = TextEditingController(text: widget.note?.description ?? '');
+    _descController =
+        TextEditingController(text: widget.note?.description ?? '');
     _selectedColorIndex = widget.note?.colorIndex ?? 0;
     _isFavorite = widget.note?.isFavorite ?? false;
     _isPinned = widget.note?.isPinned ?? false;
+    _labels = List.of(widget.note?.labels ?? const []);
   }
 
   @override
@@ -48,10 +51,10 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
       );
       return;
     }
-    
+
     setState(() => _isSaving = true);
     final notesProvider = context.read<NotesProvider>();
-    
+
     if (isEditing) {
       await notesProvider.updateNote(
         note: widget.note!,
@@ -60,6 +63,7 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
         colorIndex: _selectedColorIndex,
         isFavorite: _isFavorite,
         isPinned: _isPinned,
+        labels: _labels,
       );
     } else {
       await notesProvider.addNote(
@@ -68,9 +72,10 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
         colorIndex: _selectedColorIndex,
         isFavorite: _isFavorite,
         isPinned: _isPinned,
+        labels: _labels,
       );
     }
-    
+
     if (mounted) {
       setState(() => _isSaving = false);
       Navigator.pop(context);
@@ -81,10 +86,11 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final colorList = isDark ? AppTheme.noteColorsDark : AppTheme.noteColorsLight;
+    final colorList =
+        isDark ? AppTheme.noteColorsDark : AppTheme.noteColorsLight;
     // Fallback if index is somehow out of bounds
-    final bgColor = _selectedColorIndex < colorList.length 
-        ? colorList[_selectedColorIndex] 
+    final bgColor = _selectedColorIndex < colorList.length
+        ? colorList[_selectedColorIndex]
         : theme.colorScheme.surface;
 
     return Scaffold(
@@ -94,7 +100,8 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: theme.colorScheme.onSurface),
+          icon: Icon(Icons.arrow_back_rounded,
+              color: theme.colorScheme.onSurface),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
@@ -105,9 +112,8 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
                   ? theme.colorScheme.primary
                   : theme.colorScheme.onSurface,
             ),
-            onPressed: _isSaving
-                ? null
-                : () => setState(() => _isPinned = !_isPinned),
+            onPressed:
+                _isSaving ? null : () => setState(() => _isPinned = !_isPinned),
             tooltip: _isPinned ? 'Unpin note' : 'Pin note',
           ),
           IconButton(
@@ -127,11 +133,10 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
               child: Center(
-                child: SizedBox(
-                  width: 20, height: 20, 
-                  child: CircularProgressIndicator(strokeWidth: 2)
-                )
-              ),
+                  child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2))),
             )
           else
             TextButton(
@@ -154,7 +159,8 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
             children: [
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -167,7 +173,8 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
                         decoration: InputDecoration(
                           hintText: 'Title',
                           hintStyle: theme.textTheme.headlineMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+                            color: theme.colorScheme.onSurfaceVariant
+                                .withOpacity(0.5),
                             fontWeight: FontWeight.w600,
                           ),
                           border: InputBorder.none,
@@ -189,8 +196,7 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
                             icon: Icons.push_pin_rounded,
                             isSelected: _isPinned,
                             selectedColor: theme.colorScheme.primary,
-                            onTap: () =>
-                                setState(() => _isPinned = !_isPinned),
+                            onTap: () => setState(() => _isPinned = !_isPinned),
                           ),
                           _NoteStatusChip(
                             label: 'Favorite',
@@ -200,8 +206,29 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
                             onTap: () =>
                                 setState(() => _isFavorite = !_isFavorite),
                           ),
+                          _NoteStatusChip(
+                            label: 'Add label',
+                            icon: Icons.label_outline_rounded,
+                            isSelected: false,
+                            selectedColor: theme.colorScheme.primary,
+                            onTap: _addLabel,
+                          ),
                         ],
                       ),
+                      if (_labels.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: _labels
+                              .map((label) => InputChip(
+                                    label: Text(label),
+                                    onDeleted: () =>
+                                        setState(() => _labels.remove(label)),
+                                  ))
+                              .toList(),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _descController,
@@ -212,7 +239,8 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
                         decoration: InputDecoration(
                           hintText: 'Note',
                           hintStyle: theme.textTheme.bodyLarge?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+                            color: theme.colorScheme.onSurfaceVariant
+                                .withOpacity(0.5),
                           ),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
@@ -248,16 +276,18 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
                     return GestureDetector(
                       onTap: () => setState(() => _selectedColorIndex = index),
                       child: Container(
-                        margin: const EdgeInsets.only(right: 12, top: 12, bottom: 12),
+                        margin: const EdgeInsets.only(
+                            right: 12, top: 12, bottom: 12),
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
                           color: color,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: isSelected 
-                                ? theme.colorScheme.primary 
-                                : theme.colorScheme.outlineVariant.withOpacity(0.5),
+                            color: isSelected
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.outlineVariant
+                                    .withOpacity(0.5),
                             width: isSelected ? 2.5 : 1,
                           ),
                         ),
@@ -265,8 +295,10 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
                             ? Icon(
                                 Icons.check_rounded,
                                 size: 18,
-                                color: ThemeData.estimateBrightnessForColor(color) == Brightness.dark 
-                                    ? Colors.white 
+                                color: ThemeData.estimateBrightnessForColor(
+                                            color) ==
+                                        Brightness.dark
+                                    ? Colors.white
                                     : Colors.black87,
                               )
                             : null,
@@ -280,6 +312,38 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _addLabel() async {
+    final controller = TextEditingController();
+    final label = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Add label'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(hintText: 'e.g. Work'),
+          onSubmitted: (value) => Navigator.pop(context, value),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, controller.text),
+              child: const Text('Add')),
+        ],
+      ),
+    );
+    controller.dispose();
+    final normalized = label?.trim();
+    if (normalized == null || normalized.isEmpty) return;
+    if (_labels.any((item) => item.toLowerCase() == normalized.toLowerCase())) {
+      return;
+    }
+    setState(() => _labels.add(normalized));
   }
 }
 

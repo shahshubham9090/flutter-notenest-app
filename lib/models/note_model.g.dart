@@ -1,4 +1,3 @@
-
 part of 'note_model.dart';
 
 class NoteAdapter extends TypeAdapter<Note> {
@@ -20,13 +19,17 @@ class NoteAdapter extends TypeAdapter<Note> {
       isFavorite: fields[5] as bool,
       colorIndex: fields[6] as int,
       isPinned: fields[7] == null ? false : fields[7] as bool,
+      labels:
+          fields[8] == null ? const [] : List<String>.from(fields[8] as List),
+      isArchived: fields[9] == null ? false : fields[9] as bool,
+      isTrashed: fields[10] == null ? false : fields[10] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, Note obj) {
     writer
-      ..writeByte(8)
+      ..writeByte(11)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -42,7 +45,13 @@ class NoteAdapter extends TypeAdapter<Note> {
       ..writeByte(6)
       ..write(obj.colorIndex)
       ..writeByte(7)
-      ..write(obj.isPinned);
+      ..write(obj.isPinned)
+      ..writeByte(8)
+      ..write(obj.labels)
+      ..writeByte(9)
+      ..write(obj.isArchived)
+      ..writeByte(10)
+      ..write(obj.isTrashed);
   }
 
   @override

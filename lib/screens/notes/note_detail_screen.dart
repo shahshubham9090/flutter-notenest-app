@@ -36,13 +36,42 @@ class NoteDetailScreen extends StatelessWidget {
                 ),
               ),
               ListTile(
-                leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                leading: Icon(note.isTrashed
+                    ? Icons.restore_rounded
+                    : note.isArchived
+                        ? Icons.unarchive_outlined
+                        : Icons.archive_outlined),
                 title: Text(
-                  'Delete Note',
+                  note.isTrashed
+                      ? 'Restore Note'
+                      : note.isArchived
+                          ? 'Unarchive Note'
+                          : 'Archive Note',
+                  style: GoogleFonts.poppins(),
+                ),
+                onTap: () {
+                  if (note.isTrashed) {
+                    notesProvider.restoreNote(note);
+                  } else {
+                    notesProvider.archiveNote(note);
+                  }
+                  Navigator.pop(ctx);
+                  Navigator.pop(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_outline_rounded,
+                    color: Colors.redAccent),
+                title: Text(
+                  note.isTrashed ? 'Delete Permanently' : 'Move to Trash',
                   style: GoogleFonts.poppins(color: Colors.redAccent),
                 ),
                 onTap: () {
-                  notesProvider.deleteNote(note.id);
+                  if (note.isTrashed) {
+                    notesProvider.deleteNote(note.id);
+                  } else {
+                    notesProvider.moveToTrash(note);
+                  }
                   Navigator.pop(ctx);
                   Navigator.pop(context); // Go back to list
                 },
@@ -60,23 +89,25 @@ class NoteDetailScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    
+
     // Listen to updates for this specific note
-    final currentNote = context.select<NotesProvider, Note?>(
-      (p) => p.filteredNotes.where((n) => n.id == note.id).firstOrNull
-    );
-    
+    final currentNote =
+        context.select<NotesProvider, Note?>((p) => p.findById(note.id));
+
     if (currentNote == null) {
       return const Scaffold(body: Center(child: Text('Note deleted')));
     }
 
-    final colorList = isDark ? AppTheme.noteColorsDark : AppTheme.noteColorsLight;
-    final bgColor = currentNote.colorIndex < colorList.length 
-        ? colorList[currentNote.colorIndex] 
+    final colorList =
+        isDark ? AppTheme.noteColorsDark : AppTheme.noteColorsLight;
+    final bgColor = currentNote.colorIndex < colorList.length
+        ? colorList[currentNote.colorIndex]
         : theme.colorScheme.surface;
-        
-    final createdFmt = DateFormat('MMMM d, yyyy • h:mm a').format(currentNote.createdAt);
-    final updatedFmt = DateFormat('MMMM d, yyyy • h:mm a').format(currentNote.updatedAt);
+
+    final createdFmt =
+        DateFormat('MMMM d, yyyy • h:mm a').format(currentNote.createdAt);
+    final updatedFmt =
+        DateFormat('MMMM d, yyyy • h:mm a').format(currentNote.updatedAt);
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -91,18 +122,28 @@ class NoteDetailScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: Icon(
-              currentNote.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-              color: currentNote.isPinned ? colorScheme.primary : colorScheme.onSurface,
+              currentNote.isPinned
+                  ? Icons.push_pin_rounded
+                  : Icons.push_pin_outlined,
+              color: currentNote.isPinned
+                  ? colorScheme.primary
+                  : colorScheme.onSurface,
             ),
-            onPressed: () => context.read<NotesProvider>().togglePin(currentNote),
+            onPressed: () =>
+                context.read<NotesProvider>().togglePin(currentNote),
             tooltip: currentNote.isPinned ? 'Unpin' : 'Pin',
           ),
           IconButton(
             icon: Icon(
-              currentNote.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              color: currentNote.isFavorite ? Colors.redAccent : colorScheme.onSurface,
+              currentNote.isFavorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              color: currentNote.isFavorite
+                  ? Colors.redAccent
+                  : colorScheme.onSurface,
             ),
-            onPressed: () => context.read<NotesProvider>().toggleFavorite(currentNote),
+            onPressed: () =>
+                context.read<NotesProvider>().toggleFavorite(currentNote),
             tooltip: currentNote.isFavorite ? 'Remove favorite' : 'Favorite',
           ),
           IconButton(
@@ -143,10 +184,24 @@ class NoteDetailScreen extends StatelessWidget {
                   ),
                 ],
               ),
+              if (currentNote.labels.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: currentNote.labels
+                      .map((label) => Chip(
+                            avatar: const Icon(Icons.label_outline_rounded,
+                                size: 16),
+                            label: Text(label),
+                          ))
+                      .toList(),
+                ),
+              ],
               const SizedBox(height: 32),
               Text(
-                currentNote.description.isEmpty 
-                    ? 'No description' 
+                currentNote.description.isEmpty
+                    ? 'No description'
                     : currentNote.description,
                 style: theme.textTheme.bodyLarge?.copyWith(
                   height: 1.6,

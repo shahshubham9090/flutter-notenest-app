@@ -1,30 +1,37 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:flutter_notes_app/main.dart';
+import 'package:flutter_notes_app/models/note_model.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('Note copyWith preserves labels', () {
+    final note = Note(
+      id: '1',
+      title: 'Plan',
+      description: 'Release checklist',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+      labels: const ['Work', 'Important'],
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    final updated = note.copyWith(title: 'Updated plan');
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(updated.title, 'Updated plan');
+    expect(updated.labels, ['Work', 'Important']);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('Note copyWith updates archive and trash state', () {
+    final note = Note(
+      id: '1',
+      title: 'Plan',
+      description: '',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+
+    final archived = note.copyWith(isArchived: true);
+    final trashed = archived.copyWith(isArchived: false, isTrashed: true);
+
+    expect(archived.isArchived, isTrue);
+    expect(trashed.isArchived, isFalse);
+    expect(trashed.isTrashed, isTrue);
   });
 }
